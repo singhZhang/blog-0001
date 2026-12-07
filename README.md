@@ -58,5 +58,3 @@ cd web && npm test
 ## 不要提交的文件
 
 `service/deploy/.env` 里有数据库密码和后台令牌，已在根目录 `.gitignore` 中忽略。线上配置从 `service/deploy/.env.example` 复制后再填写。
-
-
