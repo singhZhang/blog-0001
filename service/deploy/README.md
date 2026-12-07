@@ -16,9 +16,133 @@ Nginx :443
 
 ## 1. 服务器上先准备好
 
-- Docker 与 Docker Compose 插件
-- Nginx
-- Node.js 20 或更新版本，用来构建前端
+需要：Docker、Docker Compose 插件、Nginx、Node.js 20+、可访问的 MySQL，以及已指向本机的域名。
+
+下面命令以 **Ubuntu / Debian** 为例。先统一检查一遍：
+
+```bash
+docker --version
+docker compose version
+nginx -v
+node -v
+npm -v
+```
+
+| 软件 | 已安装的判断 | 期望 |
+| --- | --- | --- |
+| Docker | `docker --version` 有输出版本 | Engine 能跑（常见 24+） |
+| Compose | `docker compose version`（注意是空格，不是 `docker-compose`） | Compose V2 插件 |
+| Nginx | `nginx -v` | 任意较新稳定版 |
+| Node.js | `node -v` | **v20 或更高**（例如 `v20.x.x`） |
+
+某条命令报 `command not found`，或 Node 低于 20，就按下面安装或升级。
+
+### 1.1 Docker 与 Docker Compose
+
+```bash
+# 卸掉发行版自带的旧包（没有也不影响）
+sudo apt remove -y docker.io docker-compose docker-compose-v2 docker-doc podman-docker containerd runc 2>/dev/null || true
+
+sudo apt update
+sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+Debian 把上面仓库里的 `linux/ubuntu` 换成 `linux/debian`，`Suites` 用本机代号即可。装完后重新登录一次，再验证：
+
+```bash
+docker --version
+docker compose version
+docker run --rm hello-world
+```
+
+### 1.2 Nginx
+
+```bash
+sudo apt update
+sudo apt install -y nginx
+sudo systemctl enable --now nginx
+nginx -v
+```
+
+### 1.3 Node.js 20+
+
+构建前端需要 Node.js 20 或更高。系统源里的版本经常偏旧，低于 20 时按发行版安装。
+
+**Ubuntu / Debian（apt）**
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node -v
+npm -v
+```
+
+**RHEL、CentOS、Rocky、Alma、阿里云 Linux（dnf）**
+
+先看系统源里有没有够新的版本：
+
+```bash
+dnf module list nodejs
+node -v
+```
+
+列表里有 20 或 22，并且准备启用它时：
+
+```bash
+sudo dnf module reset nodejs
+sudo dnf module enable nodejs:22
+sudo dnf install -y nodejs npm
+node -v
+npm -v
+```
+
+没有模块，或装出来仍低于 20，用 NodeSource。官方安装脚本只认 RHEL、CentOS、Rocky、Alma 等发行版；阿里云 Linux 会报 `intended for RPM-based systems`，这时不要换 `yum` 重跑脚本，直接写入软件源。`yum` 和 `dnf` 在这类系统上是同一个工具，下面用 `dnf`，没有 `dnf` 时把命令里的 `dnf` 换成 `yum`。
+
+先确认架构是 `x86_64` 还是 `aarch64`：
+
+```bash
+uname -m
+```
+
+然后把下面的 `x86_64` 换成上一步的输出：
+
+```bash
+sudo tee /etc/yum.repos.d/nodesource-nodejs.repo >/dev/null <<'EOF'
+[nodesource-nodejs]
+name=Node.js Packages for Linux RPM based distros
+baseurl=https://rpm.nodesource.com/pub_22.x/nodistro/nodejs/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://rpm.nodesource.com/gpgkey/ns-operations-public.key
+module_hotfixes=1
+EOF
+
+sudo dnf makecache --disablerepo='*' --enablerepo=nodesource-nodejs
+sudo dnf install -y nodejs
+node -v   # 应显示 v22.x.x；v20 及以上都可以构建前端
+npm -v
+```
+
+### 1.4 MySQL 与 DNS
+
 - 一台接口容器能够访问的 MySQL。库名用 `blog`。账号需要对这个库有建表、读写权限。库已经存在时不要再执行 `CREATE DATABASE`，部分云数据库会把「库已存在」当成错误
 - 域名的 DNS 已经指到这台机器
 
