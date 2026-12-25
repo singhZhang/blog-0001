@@ -20,8 +20,9 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # ---- 运行阶段：最小化运行时 ----
 FROM alpine:3.23
 
-# 健康检查使用 alpine 自带的 busybox wget，无需额外安装任何包。
-RUN addgroup -S app && adduser -S -G app app
+# 健康检查使用 alpine 自带的 busybox wget；采集外部网页需要系统根证书。
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S app && adduser -S -G app app
 
 WORKDIR /app
 COPY --from=builder /out/blog-server /usr/local/bin/blog-server

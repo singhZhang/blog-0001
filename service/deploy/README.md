@@ -276,7 +276,7 @@ curl -fsS https://blog.example.com/api/categories
 
 ## 8. 以后发新版本
 
-推荐用 GitHub Actions：推送到 `main` 会自动发布前端和接口。也可在服务器上手动跑脚本。
+推荐用 GitHub Actions：`service/` 或 `web/` 有代码推送到 `main` 时，会自动发布前端和接口。只改 `web_plugin/` 等其它目录不会触发发布。也可在服务器上手动跑脚本。
 
 ### 8.1 GitHub Actions（推荐）
 
@@ -297,7 +297,7 @@ curl -fsS https://blog.example.com/api/categories
 | `DEPLOY_WEB_ROOT` | 否 | 静态文件目录，默认 `/var/www/blog` |
 | `BLOG_IMAGE` | 否 | 镜像名，默认 `blog-service:local` |
 
-之后每次推送到 `main`，Actions 会 SSH 进服务器执行 `service/deploy/deploy.sh all`。
+之后 `service/` 或 `web/` 推送到 `main` 时，Actions 会 SSH 进服务器执行 `service/deploy/deploy.sh all`。只提交插件或文档时不会跑这次发布。
 
 需要只发一端时：打开 Actions → **Deploy** → **Run workflow**，选择 `web` 或 `api`。
 

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>采集到博客</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <p class="eyebrow">零玖肆玖肆</p>
+      <h1>采集到博客</h1>
+    </header>
+
+    <section class="card">
+      <fieldset class="source">
+        <legend>网址来源</legend>
+        <label class="choice">
+          <input id="sourceCurrent" type="radio" name="source" value="current" checked />
+          当前网址
+        </label>
+        <label class="choice">
+          <input id="sourcePaste" type="radio" name="source" value="paste" />
+          粘贴网址
+        </label>
+      </fieldset>
+
+      <p id="currentUrl" class="url">正在读取当前标签页…</p>
+      <label id="pasteField" hidden>
+        粘贴网址
+        <input id="pastedUrl" type="url" placeholder="https://example.com/article" />
+      </label>
+
+      <label>
+        主题分类
+        <select id="category">
+          <option value="">正在读取主题…</option>
+        </select>
+      </label>
+      <button id="toggleCreate" type="button" class="ghost">新建主题</button>
+
+      <div id="createPanel" class="create" hidden>
+        <label>
+          主题名称
+          <input id="newCategoryName" type="text" maxlength="191" placeholder="例如 Rust" />
+        </label>
+        <label>
+          主题说明
+          <input id="newCategoryDesc" type="text" placeholder="这个主题写什么" />
+        </label>
+        <div class="row">
+          <button id="createCategory" type="button">创建并选用</button>
+          <button id="cancelCreate" type="button" class="secondary">取消</button>
+        </div>
+      </div>
+
+      <button id="ingest" type="button">采集并生成文章</button>
+    </section>
+
+    <p id="status" class="status" role="status"></p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

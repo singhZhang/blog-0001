@@ -1,10 +1,14 @@
-# 推送到 main 时在服务器上发布前端和接口；也可手动只发其中一项。
+# 只有 service 或 web 有代码提交到 main 时才发布；也可手动只发其中一项。
+# web_plugin 等其它目录的提交不会触发线上发布。
 name: Deploy
 
 on:
   push:
     branches:
       - main
+    paths:
+      - 'service/**'
+      - 'web/**'
   workflow_dispatch:
     inputs:
       target:

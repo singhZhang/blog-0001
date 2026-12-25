@@ -6,14 +6,17 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"github.com/singhZhang/blog-0001/service/internal/ingest"
 )
 
-// API 持有接口层的依赖：文章存储、分类存储与日志。
+// API 持有接口层的依赖：文章存储、分类存储、页面采集器与日志。
 type API struct {
 	articles   articleStore
 	categories categoryStore
 	adminToken string
 	logger     *slog.Logger
+	fetcher    ingest.Fetcher
 }
 
 // New 创建 API。store 只需满足本包声明的最小存储能力。
@@ -24,7 +27,13 @@ func New(articles articleStore, categories categoryStore, adminToken string, log
 		categories: categories,
 		adminToken: strings.TrimSpace(adminToken),
 		logger:     logger,
+		fetcher:    ingest.NewHTTPFetcher(ingest.FetcherOptions{}),
 	}
+}
+
+// SetPageFetcher 替换页面采集器，供测试注入替身。
+func (a *API) SetPageFetcher(fetcher ingest.Fetcher) {
+	a.fetcher = fetcher
 }
 
 // Handler 组装路由与中间件，返回可直接交给 http.Server 的处理器。
@@ -38,6 +47,7 @@ func (a *API) Handler(allowedOrigins []string) http.Handler {
 
 	mux.HandleFunc("GET /api/admin/session", a.requireAdmin(a.handleAdminSession))
 	mux.HandleFunc("POST /api/admin/articles", a.requireAdmin(a.handleCreateArticle))
+	mux.HandleFunc("POST /api/admin/ingest", a.requireAdmin(a.handleIngest))
 	mux.HandleFunc("PUT /api/admin/articles/{slug}", a.requireAdmin(a.handleUpdateArticle))
 	mux.HandleFunc("DELETE /api/admin/articles/{slug}", a.requireAdmin(a.handleDeleteArticle))
 	mux.HandleFunc("POST /api/admin/categories", a.requireAdmin(a.handleCreateCategory))

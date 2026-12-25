@@ -1,0 +1,153 @@
+:root {
+  color: #0a1624;
+  background: #f4f3ef;
+  font-family: "Avenir Next", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  width: 360px;
+  padding: 16px;
+}
+
+header {
+  margin-bottom: 12px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: #1458e8;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d9dee5;
+  border-radius: 12px;
+  background: #fffefb;
+}
+
+label,
+.label,
+legend {
+  display: grid;
+  gap: 6px;
+  color: #65738a;
+  font-size: 12px;
+}
+
+.source {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.source legend {
+  margin-bottom: 8px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #0a1624;
+  font-size: 13px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
+
+input[type="url"],
+input[type="text"],
+select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d9dee5;
+  border-radius: 8px;
+  background: #fff;
+  color: #0a1624;
+}
+
+.create {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px dashed #d9dee5;
+  border-radius: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.url {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #0a1624;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #1458e8;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #0a1624;
+}
+
+button.ghost {
+  justify-self: start;
+  padding: 0;
+  background: transparent;
+  color: #1458e8;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  color: #65738a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.status.error {
+  color: #b42318;
+}
+
+.status.ok {
+  color: #067647;
+}
