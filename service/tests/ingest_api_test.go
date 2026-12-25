@@ -115,6 +115,32 @@ func TestIngestRejectsInvalidURL(t *testing.T) {
 	}
 }
 
+func TestIngestUsesSubmittedHTMLWithoutFetch(t *testing.T) {
+	store := &stubStore{}
+	fetcher := &stubFetcher{err: errors.New("should not fetch")}
+	svc := api.New(store, &stubCategories{rows: []category.Category{{Name: "Agent", Description: "Agent"}}}, "secret", discardLogger())
+	svc.SetPageFetcher(fetcher)
+
+	payload := `{"url":"https://juejin.cn/post/7711658681004703759","category":"Agent","html":` + jsonEscape(ingestHTML()) + `}`
+	res, body := doJSON(t, svc.Handler(nil), http.MethodPost, "/api/admin/ingest", payload, map[string]string{
+		"Authorization": "Bearer secret",
+	})
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("状态码 = %d, 期望 201, 响应: %s", res.StatusCode, body)
+	}
+	if fetcher.got != "" {
+		t.Fatalf("提交了页面 HTML 时不应再抓取远端, 实际请求了 %q", fetcher.got)
+	}
+	if store.created.Title != "采集来的文章" {
+		t.Fatalf("应解析提交的 HTML, 实际: %+v", store.created)
+	}
+}
+
+func jsonEscape(value string) string {
+	raw, _ := json.Marshal(value)
+	return string(raw)
+}
+
 func TestIngestFetchError(t *testing.T) {
 	svc := api.New(&stubStore{}, &stubCategories{rows: []category.Category{{Name: "Golang", Description: "Go"}}}, "secret", discardLogger())
 	svc.SetPageFetcher(&stubFetcher{err: errors.New("dial timeout")})

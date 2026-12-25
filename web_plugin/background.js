@@ -43,6 +43,7 @@ async function ingestFromBackground(url) {
       throw new Error('博客还没有主题分类。')
     }
 
+    const html = await readTabHTML(tab?.id)
     const response = await fetch(ingestEndpoint(apiBase), {
       method: 'POST',
       headers: {
@@ -50,7 +51,7 @@ async function ingestFromBackground(url) {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ url, category }),
+      body: JSON.stringify({ url, category, html }),
     })
     const payload = await response.json().catch(() => ({}))
     if (response.status === 401) {
@@ -72,6 +73,19 @@ async function ingestFromBackground(url) {
   setTimeout(() => {
     void chrome.action.setBadgeText({ text: '' })
   }, 4000)
+}
+
+async function readTabHTML(tabId) {
+  if (!tabId) return ''
+  try {
+    const injected = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => document.documentElement.outerHTML,
+    })
+    return String(injected?.[0]?.result || '')
+  } catch {
+    return ''
+  }
 }
 
 async function notify(title, message) {

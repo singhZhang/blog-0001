@@ -9,6 +9,7 @@ import {
   isHttpUrl,
   normalizeApiBase,
   originPattern,
+  parseCategoryList,
   readErrorMessage,
 } from '../lib.js'
 
@@ -37,7 +38,7 @@ test('readErrorMessage 读取统一错误结构', () => {
   assert.equal(readErrorMessage({}, '失败'), '失败')
 })
 
-test('candidateApiBases 优先当前站点，再回落到线上和本地', () => {
+test('candidateApiBases 优先博客站点，当前页不是博客时不抢先探测', () => {
   assert.deepEqual(candidateApiBases('https://09494.cn/admin/login'), [
     'https://09494.cn',
     'http://127.0.0.1:5173',
@@ -45,7 +46,17 @@ test('candidateApiBases 优先当前站点，再回落到线上和本地', () =>
     'http://127.0.0.1:18081',
     'http://localhost:18081',
   ])
-  assert.equal(candidateApiBases('https://example.com/a')[0], 'https://example.com')
+  assert.equal(candidateApiBases('https://juejin.cn/post/1')[0], 'https://09494.cn')
+  assert.equal(candidateApiBases('https://juejin.cn/post/1').at(-1), 'https://juejin.cn')
   assert.equal(isBlogOrigin('https://09494.cn/admin/articles', 'https://09494.cn'), true)
   assert.equal(isBlogOrigin('https://example.com/', 'https://09494.cn'), false)
+})
+
+test('parseCategoryList 只接受博客分类 JSON', () => {
+  assert.deepEqual(
+    parseCategoryList('{"data":[{"name":"Golang"}]}', 'application/json; charset=utf-8'),
+    [{ name: 'Golang' }],
+  )
+  assert.equal(parseCategoryList('<!doctype html><html></html>', 'text/html; charset=utf-8'), null)
+  assert.equal(parseCategoryList('<!doctype html><html></html>', ''), null)
 })

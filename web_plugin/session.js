@@ -3,13 +3,21 @@ import {
   candidateApiBases,
   categoriesEndpoint,
   isBlogOrigin,
+  parseCategoryList,
 } from './lib.js'
+
+async function fetchCategoryList(apiBase) {
+  const response = await fetch(categoriesEndpoint(apiBase))
+  const text = await response.text()
+  if (!response.ok) return null
+  return parseCategoryList(text, response.headers.get('content-type') || '')
+}
 
 export async function resolveApiBase(currentUrl) {
   for (const base of candidateApiBases(currentUrl)) {
     try {
-      const response = await fetch(categoriesEndpoint(base))
-      if (response.ok) return base
+      const rows = await fetchCategoryList(base)
+      if (rows) return base
     } catch {
       // 继续尝试下一个候选地址。
     }
@@ -18,12 +26,11 @@ export async function resolveApiBase(currentUrl) {
 }
 
 export async function loadCategories(apiBase) {
-  const response = await fetch(categoriesEndpoint(apiBase))
-  if (!response.ok) {
+  const rows = await fetchCategoryList(apiBase)
+  if (!rows) {
     throw new Error('无法读取博客主题分类。')
   }
-  const payload = await response.json()
-  return Array.isArray(payload?.data) ? payload.data : []
+  return rows
 }
 
 export async function readAdminToken(apiBase) {

@@ -126,6 +126,20 @@ async function readCurrentTab() {
   currentUrlEl.textContent = currentTabUrl || '当前标签页没有可采集的地址。'
 }
 
+async function readCurrentPageHTML() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  if (!tab?.id) return ''
+  try {
+    const injected = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.documentElement.outerHTML,
+    })
+    return String(injected?.[0]?.result || '')
+  } catch {
+    return ''
+  }
+}
+
 async function ingest() {
   const url = selectedUrl()
   const category = categorySelect.value
@@ -142,6 +156,7 @@ async function ingest() {
   setStatus('正在采集并生成文章…')
   try {
     const token = await requireAdminToken()
+    const html = selectedSource() === 'current' ? await readCurrentPageHTML() : ''
     const response = await fetch(ingestEndpoint(apiBase), {
       method: 'POST',
       headers: {
@@ -149,7 +164,7 @@ async function ingest() {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ url, category }),
+      body: JSON.stringify({ url, category, html }),
     })
     const payload = await response.json().catch(() => ({}))
     if (response.status === 401) {

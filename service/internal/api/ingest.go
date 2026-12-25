@@ -15,6 +15,7 @@ import (
 type ingestRequest struct {
 	URL      string `json:"url"`
 	Category string `json:"category"`
+	HTML     string `json:"html"`
 }
 
 // handleIngest 采集公开网页，解析正文后写成一篇博客文章。
@@ -29,23 +30,15 @@ func (a *API) handleIngest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_url", "请提交可公开访问的 http 或 https 地址。")
 		return
 	}
-	if a.fetcher == nil {
-		writeError(w, http.StatusServiceUnavailable, "ingest_disabled", "采集功能未启用。")
-		return
-	}
-
-	page, err := a.fetcher.Fetch(r.Context(), parsedURL.String())
+	page, err := a.pageForIngest(r, parsedURL.String(), input.HTML)
 	if err != nil {
 		if errors.Is(err, ingest.ErrInvalidURL) || errors.Is(err, ingest.ErrBlocked) {
 			writeError(w, http.StatusBadRequest, "invalid_url", "请提交可公开访问的 http 或 https 地址。")
 			return
 		}
 		a.logger.Error("采集页面失败", "url", parsedURL.String(), "error", err)
-		writeError(w, http.StatusBadGateway, "fetch_failed", "无法采集该网页，请稍后重试或换一个地址。")
+		writeError(w, http.StatusBadGateway, "fetch_failed", fetchFailedMessage(err))
 		return
-	}
-	if page.URL == "" {
-		page.URL = parsedURL.String()
 	}
 
 	parsed, err := ingest.ParsePage(page)
@@ -79,6 +72,38 @@ func (a *API) handleIngest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, created)
+}
+
+func (a *API) pageForIngest(r *http.Request, rawURL, html string) (ingest.Page, error) {
+	html = strings.TrimSpace(html)
+	if html != "" {
+		return ingest.Page{URL: rawURL, HTML: html, ContentType: "text/html; charset=utf-8"}, nil
+	}
+	if a.fetcher == nil {
+		return ingest.Page{}, fmt.Errorf("%w: 采集功能未启用", ingest.ErrFetch)
+	}
+	page, err := a.fetcher.Fetch(r.Context(), rawURL)
+	if err != nil {
+		return ingest.Page{}, err
+	}
+	if page.URL == "" {
+		page.URL = rawURL
+	}
+	return page, nil
+}
+
+func fetchFailedMessage(err error) string {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "页面返回 404"):
+		return "目标网页返回 404，服务器打不开这篇文章。"
+	case strings.Contains(msg, "页面返回 403"):
+		return "目标网页拒绝了服务器访问。"
+	case strings.Contains(msg, "超时") || strings.Contains(msg, "timeout"):
+		return "采集超时，请稍后重试。"
+	default:
+		return "无法采集该网页，请稍后重试或换一个地址。"
+	}
 }
 
 func (a *API) resolveIngestCategory(r *http.Request, requested string) (string, error) {

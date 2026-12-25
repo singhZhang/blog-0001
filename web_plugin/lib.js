@@ -46,13 +46,32 @@ export const LOCAL_SITES = [
 ]
 export const ADMIN_TOKEN_KEY = 'blog-admin-token'
 
+export function knownApiBases() {
+  return [DEFAULT_SITE, ...LOCAL_SITES]
+}
+
 export function candidateApiBases(currentUrl) {
-  const bases = []
+  const known = knownApiBases()
   if (isHttpUrl(currentUrl)) {
-    bases.push(new URL(currentUrl).origin)
+    const origin = new URL(currentUrl).origin
+    if (known.includes(origin)) {
+      return [origin, ...known.filter((base) => base !== origin)]
+    }
+    return [...known, origin]
   }
-  bases.push(DEFAULT_SITE, ...LOCAL_SITES)
-  return [...new Set(bases)]
+  return known
+}
+
+export function parseCategoryList(text, contentType = '') {
+  if (contentType && !contentType.toLowerCase().includes('json')) {
+    return null
+  }
+  try {
+    const payload = JSON.parse(String(text ?? ''))
+    return Array.isArray(payload?.data) ? payload.data : null
+  } catch {
+    return null
+  }
 }
 
 export function isBlogOrigin(url, apiBase) {
