@@ -9,6 +9,12 @@ ARG TARGETARCH
 
 WORKDIR /src
 
+# 线上机器访问 proxy.golang.org 容易超时。默认走国内代理，失败再回落到官方源。
+ARG GOPROXY=https://goproxy.cn,direct
+ARG GOSUMDB=sum.golang.google.cn
+ENV GOPROXY=$GOPROXY \
+    GOSUMDB=$GOSUMDB
+
 # 先只拷贝依赖清单再下载：go.mod/go.sum 不变时命中层缓存，加速重复构建。
 COPY go.mod go.sum ./
 RUN go mod download
